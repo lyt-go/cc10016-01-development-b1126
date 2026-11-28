@@ -29,11 +29,38 @@ export async function runAction(
   key: string,
   id: number,
   action: string,
+  params: Record<string, string> = {},
 ): Promise<ActionResult> {
   const response = await request(`/api/${key}/${id}/actions`, {
     method: 'POST',
-    body: JSON.stringify({ action }),
+    body: JSON.stringify({ action, params }),
   })
+  return await response.json()
+}
+
+// 迁徙路线验证：证据视图、提交验证（回执）、验证历史查证
+export async function fetchTrackEvidence(routeId: number): Promise<any> {
+  const response = await request(`/api/migration-track/${routeId}/evidence`)
+  if (!response.ok) throw new Error('证据视图读取失败')
+  return await response.json()
+}
+
+export async function verifyTrack(
+  routeId: number,
+  payload: { order_no?: string; operator?: string; role?: string },
+): Promise<any> {
+  const response = await request(`/api/migration-track/${routeId}/verify`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  const body = await response.json()
+  if (!response.ok) throw new Error(body?.detail ?? '验证提交失败')
+  return body
+}
+
+export async function fetchTrackVerificationHistory(routeId: number): Promise<any> {
+  const response = await request(`/api/migration-track/${routeId}/verification-history`)
+  if (!response.ok) throw new Error('验证历史读取失败')
   return await response.json()
 }
 

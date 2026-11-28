@@ -11,7 +11,7 @@
 .
 ├── frontend/                 Vue 3 + Vite + TypeScript 前端
 │   ├── src/views/WorkbenchView.vue|tsx  全部模块共享工作台
-│   ├── src/data/modules.ts              18个业务模块配置
+│   ├── src/data/modules.ts              19个业务模块配置
 │   ├── src/api/              统一请求封装
 │   └── vite.config.ts        dev server 配置（open: false）
 ├── backend/                  FastAPI（Python） 后端
@@ -57,6 +57,7 @@ npm run dev
 | 栖息地调查 | `habitat_survey` | 调查数据 | 调查区域、植被类型、水源距离 |
 | 种群普查 | `population_census` | 普查记录 | 普查区域、目标物种、调查方法 |
 | 迁徙路线 | `migration_track` | 迁徙路径 | 追踪个体、起点区域、途经区域 |
+| 疑点处置 | `discrepancy_order` | 疑点处置单 | 处置单号、追踪个体、断点时段 |
 | 救护记录 | `rescue_record` | 救护档案 | 救护对象、发现地点、伤病情況 |
 | 遗传样本 | `genetic_sample` | 样本档案 | 样本编号、来源个体、样本类型 |
 | 巡护记录 | `patrol_record` | 巡护日志 | 巡护路线、巡护人员、发现情况 |
@@ -76,6 +77,27 @@ npm run dev
   `frontend/src/domain/<模块>.ts`，用于承载真实业务差异并维持36题位容量。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 迁徙路线验证
+
+迁徙路线的证据视图与验证接口围绕「疑点处置单」运转：
+
+- `GET /api/migration-track/{route_id}/evidence`：证据视图，按定位批次列出片段、
+  断点、排除记录与关联处置单。同一台设备换绑佩戴对象后，后一个个体的记录
+  会列入排除记录，不拼进前一个个体的路线。
+- `POST /api/migration-track/{route_id}/verify`：研究员提交验证（body：
+  `{"order_no": "...", "operator": "...", "role": "研究员"}`）。验证接口读取
+  疑点处置单，回执区分具备证据的候选片段与本次签认的距离，并给出待补断点、
+  上传中补采点和可继续办理范围。无法证实连续性的间隔不计入已验证迁徙距离；
+  同一份位置证据重复提交只算一次。
+- `GET /api/migration-track/{route_id}/verification-history`：查证接口，既有
+  已验证路线可回看每次验证当时采用的记录快照。
+
+配套动作：位置记录`提交标记`（研究员登记现场佐证/补采佐证）、追踪设备`换绑佩戴`
+（封闭当前佩戴期并归属新个体）、疑点处置单`受理断点`（研究员核定可验证片段）、
+`发起补采`（值班员领取补采任务）、`办结处置`（路线全程验证后由值班员办结）。
+种子数据里 `TRAC-0100`（雪豹A→岩羊B 两个佩戴期）与路线 `#4`、处置单
+`YD-20260903-01`（10时至12时缺两个位置点）可直接走通完整验收流程。
 
 领域：应用开发
 子方向：web前端/全栈开发

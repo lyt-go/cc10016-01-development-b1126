@@ -29,3 +29,11 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
+class VerifyPayload(BaseModel):
+    """迁徙路线验证请求：研究员提交，验证接口读取疑点处置单后给出回执。"""
+    order_no: str | None = None
+    operator: str | None = None
+    role: str | None = None
